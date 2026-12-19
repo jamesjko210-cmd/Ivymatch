@@ -1,6 +1,6 @@
 # IvyMatch AI advisor
 
-Web chat for IvyMatch. Students ask about US colleges in Korean or English. The model can only look things up through two tools over `data/schools.json`, and every number and date in its answer has to match a tool result before the student sees it. A failed check gets one retry, then the answer is blocked.
+Web chat for IvyMatch. Students ask about US colleges in Korean or English. The model can only look things up through two tools over the app's `schools.json`, and every number and date in its answer has to match a tool result before the student sees it. A failed check gets one retry, then the answer is blocked.
 
 ## Files
 - `src/tools.js`: `search_schools` and `get_school`, same filters as the Unity app's SchoolQuery
