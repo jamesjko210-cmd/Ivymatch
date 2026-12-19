@@ -2,7 +2,7 @@
 
 ## 출처 · Credits
 
-이 프로젝트는 [Sungjun86/ivymatch](https://github.com/Sungjun86/ivymatch)(담당 선생님의 저장소)를 바탕으로 합니다. 이 저장소에서 추가하거나 바꾼 부분은 다음과 같습니다.
+IvyMatch는 제가(James Ko) 만들었고, 멘토이신 Dr. Hong 선생님이 처음 버전을 [Sungjun86/ivymatch](https://github.com/Sungjun86/ivymatch)에 올려 주셨습니다. 이 저장소에서 추가하거나 바꾼 부분은 다음과 같습니다.
 
 - 내 점수 화면: SAT/ACT 입력, 학교별 중간 50% 범위 막대, 점수별 학교 수 히스토그램 (Far below / Below / Average / High)
 - 지도 학교 배지 터치 영역 확대
