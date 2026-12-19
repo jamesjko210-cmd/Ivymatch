@@ -6,20 +6,32 @@ Web chat for IvyMatch. Students ask about US colleges in Korean or English. The 
 - `src/tools.js`: `search_schools` and `get_school`, same filters as the Unity app's SchoolQuery
 - `src/guard.js`: pulls every number and date out of an answer and checks it against what the tools returned
 - `src/advisor.js`: the tool loop with the source check
-- `src/claude.js`: Claude Messages API adapter (`claude-opus-5-5`, low effort, server-side fallback on refusals)
+- `src/openai_compat.js`: adapter for local Ollama (default, free) or any OpenAI-style chat API
+- `src/claude.js`: optional Claude Messages API adapter (`claude-opus-5-5`, low effort, server-side fallback on refusals)
+- `src/model.js`: picks the adapter from `IVYMATCH_PROVIDER`
 - `src/server.js` + `public/index.html`: the web demo. The API key stays on the server
-- `test/`: 13 tests, no API calls
+- `test/`: 16 tests, no model calls
 
-## Run
-```
-npm install --no-bin-links
-npm test
-ant auth login   # or set ANTHROPIC_API_KEY
-npm start        # http://localhost:8787
-```
-`npm run eval` runs the 20 questions in `eval/questions.json` against the live model and saves the answers for grading. Each run costs money.
+## Run (free, on your own computer)
+1. Install Ollama from ollama.com, then get a model that can call tools and read Korean:
+   ```
+   ollama pull qwen3:8b
+   ```
+   On a Mac with 8 GB of memory, use `qwen3:4b` and set `IVYMATCH_MODEL=qwen3:4b`.
+2. Start the chatbot:
+   ```
+   npm install --no-bin-links
+   npm test
+   npm start        # http://localhost:8787
+   ```
+3. Run the 20 test questions in `eval/questions.json` and save the answers for grading:
+   ```
+   npm run eval
+   ```
 
-`IVYMATCH_MODEL` picks another model. A hosted demo needs `ANTHROPIC_API_KEY` set on the host.
+## Other models
+- `IVYMATCH_PROVIDER=openai` with `IVYMATCH_BASE_URL`, `IVYMATCH_MODEL` and `IVYMATCH_API_KEY` points it at any OpenAI-style chat API.
+- `IVYMATCH_PROVIDER=claude` uses the Claude API (`claude-opus-5-5`). Sign in with `ant auth login`, or set `ANTHROPIC_API_KEY`. This one costs money.
 
 ## Data
 The chatbot reads the app's own `Assets/StreamingAssets/schools.json` (data checked 2026-10-21 to 23).

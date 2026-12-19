@@ -4,7 +4,7 @@
   "private": true,
   "description": "Source-checked admissions chat for IvyMatch",
   "scripts": {
-    "test": "node --test test/advisor.test.js test/claude.test.js",
+    "test": "node --test test/advisor.test.js test/claude.test.js test/openai_compat.test.js",
     "start": "node src/server.js",
     "eval": "node eval/run.js"
   },

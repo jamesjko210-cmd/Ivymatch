@@ -6,10 +6,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { loadSchools } = require('./tools');
 const { ask } = require('./advisor');
-const { claudeModel } = require('./claude');
+const { pickModel } = require('./model');
 
 const schools = loadSchools();
-const model = claudeModel();
+const model = pickModel();
 const page = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'));
 const MAX_BODY = 8 * 1024;
 const MAX_TURNS = 10;
