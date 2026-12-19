@@ -5,7 +5,8 @@
   "description": "Source-checked admissions chat for IvyMatch",
   "scripts": {
     "test": "node --test test/advisor.test.js test/claude.test.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "eval": "node eval/run.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0"

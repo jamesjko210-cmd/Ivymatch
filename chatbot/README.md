@@ -17,6 +17,8 @@ npm test
 ant auth login   # or set ANTHROPIC_API_KEY
 npm start        # http://localhost:8787
 ```
+`npm run eval` runs the 20 questions in `eval/questions.json` against the live model and saves the answers for grading. Each run costs money.
+
 `IVYMATCH_MODEL` picks another model. A hosted demo needs `ANTHROPIC_API_KEY` set on the host.
 
 ## Data
