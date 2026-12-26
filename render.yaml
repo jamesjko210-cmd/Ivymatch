@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: ivymatch-advisor
+    runtime: node
+    plan: free
+    branch: chatbot
+    rootDir: chatbot
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: IVYMATCH_CLAUDE_MODEL
+        value: claude-opus-5-5

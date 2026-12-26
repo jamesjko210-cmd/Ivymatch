@@ -33,6 +33,14 @@ The demo server caps questions so a public link can't run up the bill: 200 a day
 
 `IVYMATCH_PROVIDER=openai` with `IVYMATCH_BASE_URL`, `IVYMATCH_MODEL` and `IVYMATCH_API_KEY` points it at any OpenAI-style chat API.
 
+## Host a demo link (Render, free plan)
+`render.yaml` in the repo root sets up a free Render web service from the `chatbot` branch.
+1. Sign in to Render with GitHub and give it access to this repo.
+2. New > Blueprint, pick this repo. Render asks for `ANTHROPIC_API_KEY`: paste the key there, nowhere else.
+3. Deploy. The link looks like `https://ivymatch-advisor.onrender.com`.
+
+The free plan sleeps after 15 minutes without visitors, so the first question after a break waits about a minute. The question caps reset when the service restarts, so keep a spend limit on the API account too.
+
 ## Data
 The chatbot reads the app's own `Assets/StreamingAssets/schools.json` (data checked 2026-10-21 to 23).
 
