@@ -39,10 +39,13 @@ function parseArgs(a) {
 function openaiCompatModel({ baseUrl = BASE_URL, model = MODEL, apiKey = API_KEY, fetchImpl = fetch } = {}) {
   let n = 0;
   return async ({ system, messages, tools }) => {
-    const res = await fetchImpl(`${baseUrl.replace(/\/$/, '')}/chat/completions`, {
+    const url = `${baseUrl.replace(/\/$/, '')}/chat/completions`;
+    const res = await fetchImpl(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({ model, messages: toApiMessages(system, messages), tools: toTools(tools), temperature: 0 }),
+    }).catch((e) => {
+      throw new Error(`can't reach the model at ${baseUrl} (${e.cause?.code || e.message}). Is Ollama running?`);
     });
     if (!res.ok) throw new Error(`Model API ${res.status}: ${(await res.text()).slice(0, 300)}`);
     const data = await res.json();

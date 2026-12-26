@@ -13,14 +13,40 @@ Rules:
 - Label each rate by its field: rateOverall is the overall rate, rateEarly the early round, rateRegular the regular round. Never call one of them another.
 - If a value is null, say which value is missing (for example "Harvard doesn't publish an SAT range in this data"), and still give the related values the tools did return.
 - If a school isn't among IvyMatch's 50 US colleges, say so.
+- Questions about what share of students or graduates study a field mean bachelor's degrees awarded: read get_school's majors section.
+- "cycle" (for example "Class of 2029") is the class the CDS numbers describe. It is not the year a test policy starts.
 - For test policy, give testPolicyNote in your own words. It says which entry year each policy applies to.
 - "Ivy League" means group "ivy" in search_schools. Use sort "rate" to find the lowest acceptance rate.
 - Name the source (e.g. "Harvard CDS 2025-26") for each figure you give.
-- Never mention tools, functions, fields or JSON to the student.
+- Never mention tools, functions, field names, CDS section codes or JSON to the student. No emoji.
 - Answer in the student's language (Korean or English). Keep it short.
 - You give data, not admission predictions. Don't tell a student their chances.`;
 
 const MAX_STEPS = 6;
+
+// Numbers the prompt itself states (50 schools, 8 Ivies, 7 Ivy+ peers), so a plain
+// "IvyMatch covers 50 colleges" isn't treated as made up.
+const FIXED_FACTS = { schools: 50, ivy: 8, ivyPlus: 7 };
+
+// Data field names a student should never see, e.g. "(rateOverall)" or "*needBlindIntl*".
+const FIELD_NAMES = ['rateOverall', 'rateEarly', 'rateRegular', 'earlyType', 'satMid50', 'actMid50', 'testPolicy',
+  'testPolicyNote', 'supplementEssays', 'applicationUrl', 'costOfAttendance', 'needBlindIntl', 'meetsFullNeedIntl',
+  'cssProfile', 'intlAidShare', 'intlShare', 'koreanStudents', 'toeflMin', 'undergradCount', 'majorShare',
+  'search_schools', 'get_school', 'hiddenForMissingData'];
+const FIELD_RE = new RegExp(`\\b(${FIELD_NAMES.join('|')})\\b`, 'g');
+
+const leaks = (t) => [...new Set(String(t).match(FIELD_RE) || [])];
+
+function tidy(t) {
+  return String(t)
+    .replace(new RegExp(`\\s*[(\\[]\\s*[*_\`]*(${FIELD_NAMES.join('|')})[^)\\]]{0,20}[*_\`]*\\s*[)\\]]`, 'g'), '')
+    .replace(new RegExp(`[*_\`]+(${FIELD_NAMES.join('|')})[*_\`]+`, 'g'), '')
+    .replace(/\p{Extended_Pictographic}\uFE0F?/gu, '')
+    .replace(/[ \t]+\n/g, '\n')
+    .trim();
+}
+
+const languageOf = (q) => (/[\uAC00-\uD7A3]/.test(q) ? 'Korean' : 'English');
 
 /**
  * @param {object} o
@@ -34,9 +60,11 @@ async function ask({ question, schools, model, history = [] }) {
   const seen = [];
   const trace = [];
   let retried = false;
+  const lang = languageOf(question);
+  const system = `${SYSTEM}\n- The student wrote in ${lang}. Answer only in ${lang}.`;
 
   for (let step = 0; step < MAX_STEPS; step++) {
-    const out = await model({ system: SYSTEM, messages, tools: TOOL_DEFS });
+    const out = await model({ system, messages, tools: TOOL_DEFS });
     if (out.toolCalls && out.toolCalls.length) {
       messages.push({ role: 'assistant', toolCalls: out.toolCalls, raw: out.raw });
       for (const c of out.toolCalls) {
@@ -48,8 +76,18 @@ async function ask({ question, schools, model, history = [] }) {
       continue;
     }
     if (out.refused) return { answer: out.text, blocked: true, trace };
-    const verdict = checkAnswer(out.text, seen, question);
-    if (verdict.ok) return { answer: out.text, blocked: false, trace };
+    const verdict = checkAnswer(out.text, [...seen, FIXED_FACTS], question);
+    if (verdict.ok) {
+      const leaked = leaks(out.text);
+      if (leaked.length && !retried) {
+        retried = true;
+        trace.push({ guard: 'retry-leak', leaked, draft: out.text });
+        messages.push({ role: 'assistant', content: out.text, raw: out.raw });
+        messages.push({ role: 'user', content: `Rewrite without these internal names: ${leaked.join(', ')}. Use plain words a student would use.` });
+        continue;
+      }
+      return { answer: tidy(out.text), blocked: false, trace };
+    }
     if (!retried) {
       retried = true;
       trace.push({ guard: 'retry', unsupported: verdict.unsupported, draft: out.text });
@@ -73,4 +111,4 @@ async function ask({ question, schools, model, history = [] }) {
   return { answer: 'That took too many lookups. Try a narrower question.', blocked: true, trace };
 }
 
-module.exports = { ask, SYSTEM };
+module.exports = { ask, SYSTEM, tidy, leaks, languageOf };

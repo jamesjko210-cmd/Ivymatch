@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { loadSchools, searchSchools, getSchool } = require('../src/tools');
 const { checkAnswer } = require('../src/guard');
-const { ask } = require('../src/advisor');
+const { ask, tidy, languageOf } = require('../src/advisor');
 
 const schools = loadSchools();
 
@@ -96,4 +96,31 @@ test('search filters the 8 Ivy League schools and sorts by rate', () => {
   const r = searchSchools(schools, { group: 'ivy', sort: 'rate', limit: 50 });
   assert.equal(r.schools.length, 8);
   assert.equal(r.schools[0].id, 'harvard');
+});
+
+test('"50 colleges" from the prompt is not treated as made up', async () => {
+  const model = fakeModel([{ text: "Hogwarts isn't one of IvyMatch's 50 US colleges." }]);
+  const r = await ask({ question: 'Hogwarts admissions?', schools, model });
+  assert.equal(r.blocked, false);
+});
+
+test('field names and emoji are removed from answers', () => {
+  assert.equal(tidy('Overall rate: 4.6% (rateOverall) 🔗'), 'Overall rate: 4.6%');
+  assert.equal(tidy('aid data (*needBlindIntl*) is missing'), 'aid data is missing');
+});
+
+test('a leaked field name gets one rewrite', async () => {
+  const model = fakeModel([
+    { toolCalls: [{ id: 't1', name: 'get_school', input: { school: 'MIT' } }] },
+    { text: 'MIT: 4.6% (rateOverall).' },
+    { text: 'MIT accepted 4.6% of applicants (MIT CDS 2025-26).' },
+  ]);
+  const r = await ask({ question: 'MIT rate', schools, model });
+  assert.equal(r.answer, 'MIT accepted 4.6% of applicants (MIT CDS 2025-26).');
+  assert.ok(r.trace.some((t) => t.guard === 'retry-leak'));
+});
+
+test('language follows the question', () => {
+  assert.equal(languageOf('Yale early action deadline'), 'English');
+  assert.equal(languageOf('하버드 합격률'), 'Korean');
 });
