@@ -46,6 +46,8 @@ function supported(n, allowed) {
     if (Math.abs(a - n.value) < 1e-9) return true;
     // "$91.6k" or "about $92k" for 91,634: within 1% for money written short
     if (n.money && a >= 1000 && Math.abs(a - n.value) / a <= 0.01) return true;
+    // "5.2%" for 5.19: one-decimal rounding of a longer fact
+    if (!Number.isInteger(a) && Math.round(a * 10) / 10 === n.value) return true;
     // "about 4%" for 4.2: integer rounding of a decimal fact
     if (Number.isInteger(n.value) && !Number.isInteger(a) && Math.round(a) === n.value) return true;
     return false;

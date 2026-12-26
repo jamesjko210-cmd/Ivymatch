@@ -86,3 +86,14 @@ test('advisor accepts a fixed answer after the retry', async () => {
   const r = await ask({ question: 'Harvard acceptance rate?', schools, model });
   assert.equal(r.blocked, false);
 });
+
+test('guard accepts one-decimal rounding of a longer fact', () => {
+  const v = checkAnswer('UC Davis: 5.2% of degrees in CS.', [{ majorShare: 5.19 }]);
+  assert.equal(v.ok, true);
+});
+
+test('search filters the 8 Ivy League schools and sorts by rate', () => {
+  const r = searchSchools(schools, { group: 'ivy', sort: 'rate', limit: 50 });
+  assert.equal(r.schools.length, 8);
+  assert.equal(r.schools[0].id, 'harvard');
+});

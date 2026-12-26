@@ -15,7 +15,8 @@ async function main() {
   const rows = [];
   for (const item of qs) {
     const r = await ask({ question: item.q, schools, model });
-    rows.push({ ...item, answer: r.answer, blocked: r.blocked, retried: r.trace.some((t) => t.guard === 'retry'), lookups: r.trace.filter((t) => t.tool).length });
+    rows.push({ ...item, answer: r.answer, blocked: r.blocked, retried: r.trace.some((t) => t.guard === 'retry'), lookups: r.trace.filter((t) => t.tool).length,
+      rejected: r.trace.filter((t) => t.guard).map((t) => ({ unsupported: t.unsupported, draft: t.draft })) });
     console.log(`\n[${rows.length}/${qs.length}] ${item.q}\n  expect: ${item.expect}  blocked: ${r.blocked}\n  ${r.answer.replace(/\n/g, '\n  ')}`);
   }
   const out = path.join(__dirname, `results-${new Date().toISOString().slice(0, 10)}.json`);

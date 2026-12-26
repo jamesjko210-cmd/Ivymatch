@@ -80,6 +80,7 @@ function searchSchools(schools, a = {}) {
       if (![s.id, s.name, s.nameKo, s.abbr, s.location].some((v) => v && norm(v).includes(q))) continue;
     }
     if (a.type && s.type !== a.type) continue;
+    if (a.group && s.group !== a.group) continue;
     if (a.region && regionOf(s) !== a.region) continue;
     const checks = [];
     if (a.maxRate != null) checks.push(s.stats?.rateOverall == null ? null : s.stats.rateOverall <= a.maxRate);
@@ -136,6 +137,7 @@ const TOOL_DEFS = [
       properties: {
         text: { type: 'string', description: 'Part of a school name (English or Korean), abbreviation, city or state' },
         type: { type: 'string', enum: ['private', 'public'] },
+        group: { type: 'string', enum: ['ivy', 'ivy-plus', 'top50'], description: 'ivy = the 8 Ivy League schools, ivy-plus = 7 peers like MIT and Stanford, top50 = the rest' },
         region: { type: 'string', enum: ['northeast', 'midwest', 'south', 'west'] },
         maxRate: { type: 'number', description: 'Max overall acceptance rate in percent' },
         minRate: { type: 'number', description: 'Min overall acceptance rate in percent' },

@@ -9,8 +9,14 @@ const { checkAnswer } = require('./guard');
 const SYSTEM = `You are IvyMatch's admissions data assistant for students applying to US colleges.
 Rules:
 - Use only numbers and dates that the tools returned. Never estimate or recall figures from memory.
-- If a value is null or a school isn't in the data, say it isn't in IvyMatch's verified data.
+- Copy numbers exactly as the tools give them. Don't round or recompute them.
+- Label each rate by its field: rateOverall is the overall rate, rateEarly the early round, rateRegular the regular round. Never call one of them another.
+- If a value is null, say which value is missing (for example "Harvard doesn't publish an SAT range in this data"), and still give the related values the tools did return.
+- If a school isn't among IvyMatch's 50 US colleges, say so.
+- For test policy, give testPolicyNote in your own words. It says which entry year each policy applies to.
+- "Ivy League" means group "ivy" in search_schools. Use sort "rate" to find the lowest acceptance rate.
 - Name the source (e.g. "Harvard CDS 2025-26") for each figure you give.
+- Never mention tools, functions, fields or JSON to the student.
 - Answer in the student's language (Korean or English). Keep it short.
 - You give data, not admission predictions. Don't tell a student their chances.`;
 
@@ -46,7 +52,7 @@ async function ask({ question, schools, model, history = [] }) {
     if (verdict.ok) return { answer: out.text, blocked: false, trace };
     if (!retried) {
       retried = true;
-      trace.push({ guard: 'retry', unsupported: verdict.unsupported });
+      trace.push({ guard: 'retry', unsupported: verdict.unsupported, draft: out.text });
       messages.push({ role: 'assistant', content: out.text, raw: out.raw });
       messages.push({
         role: 'user',
@@ -55,7 +61,7 @@ async function ask({ question, schools, model, history = [] }) {
       });
       continue;
     }
-    trace.push({ guard: 'blocked', unsupported: verdict.unsupported });
+    trace.push({ guard: 'blocked', unsupported: verdict.unsupported, draft: out.text });
     return {
       answer: 'I couldn\'t back every number in my answer with IvyMatch\'s verified data, so I\'m not showing it. ' +
         'Try asking about one school, or open its card for the sourced figures.',
