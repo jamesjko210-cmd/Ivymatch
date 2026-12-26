@@ -13,6 +13,23 @@ const model = pickModel();
 const page = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'));
 const MAX_BODY = 8 * 1024;
 const MAX_TURNS = 10;
+// Every question costs money on the Claude API, so a public link gets a daily cap
+// for the whole site and a per-visitor cap. Both reset at midnight UTC.
+const DAILY_LIMIT = Number(process.env.IVYMATCH_DAILY_LIMIT) || 200;
+const PER_IP_LIMIT = Number(process.env.IVYMATCH_PER_IP_LIMIT) || 30;
+let day = '';
+let total = 0;
+let perIp = new Map();
+
+function overLimit(ip) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (today !== day) { day = today; total = 0; perIp = new Map(); }
+  const mine = perIp.get(ip) || 0;
+  if (total >= DAILY_LIMIT || mine >= PER_IP_LIMIT) return true;
+  total++;
+  perIp.set(ip, mine + 1);
+  return false;
+}
 
 function send(res, code, body, type = 'application/json') {
   res.writeHead(code, { 'content-type': type });
@@ -22,6 +39,8 @@ function send(res, code, body, type = 'application/json') {
 const server = http.createServer((req, res) => {
   if (req.method === 'GET' && (req.url === '/' || req.url === '/index.html')) return send(res, 200, page, 'text/html; charset=utf-8');
   if (req.method !== 'POST' || req.url !== '/api/chat') return send(res, 404, { error: 'not found' });
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  if (overLimit(ip)) return send(res, 429, { error: 'The demo has hit its question limit for today. Try again tomorrow.' });
 
   let body = '';
   req.on('data', (c) => {

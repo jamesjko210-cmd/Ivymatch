@@ -40,3 +40,10 @@ test('refusal is passed through as blocked', async () => {
   const r = await ask({ question: 'x', schools: loadSchools(), model: claudeModel({ client }) });
   assert.equal(r.blocked, true);
 });
+
+test('Haiku requests skip the fallback beta', async () => {
+  const client = fakeClient([{ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Hogwarts is not in the data.' }] }]);
+  await ask({ question: 'Hogwarts?', schools: loadSchools(), model: claudeModel({ client, model: 'claude-haiku-5-5' }) });
+  assert.equal(client.calls[0].fallbacks, undefined);
+  assert.equal(client.calls[0].betas, undefined);
+});

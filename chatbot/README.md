@@ -6,32 +6,32 @@ Web chat for IvyMatch. Students ask about US colleges in Korean or English. The 
 - `src/tools.js`: `search_schools` and `get_school`, same filters as the Unity app's SchoolQuery
 - `src/guard.js`: pulls every number and date out of an answer and checks it against what the tools returned
 - `src/advisor.js`: the tool loop with the source check
-- `src/openai_compat.js`: adapter for local Ollama (default, free) or any OpenAI-style chat API
-- `src/claude.js`: optional Claude Messages API adapter (`claude-opus-5-5`, low effort, server-side fallback on refusals)
+- `src/openai_compat.js`: adapter for local Ollama (free) or any OpenAI-style chat API
+- `src/claude.js`: Claude Messages API adapter (default) (`claude-opus-5-5`, low effort, server-side fallback on refusals)
 - `src/model.js`: picks the adapter from `IVYMATCH_PROVIDER`
 - `src/server.js` + `public/index.html`: the web demo. The API key stays on the server
-- `test/`: 16 tests, no model calls
+- `test/`: 23 tests, no model calls
 
-## Run (free, on your own computer)
-1. Install Ollama from ollama.com, then get a model that can call tools and read Korean:
-   ```
-   ollama pull qwen3:8b
-   ```
-   On a Mac with 8 GB of memory, use `qwen3:4b` and set `IVYMATCH_MODEL=qwen3:4b`.
-2. Start the chatbot:
-   ```
-   npm install --no-bin-links
-   npm test
-   npm start        # http://localhost:8787
-   ```
-3. Run the 20 test questions in `eval/questions.json` and save the answers for grading:
-   ```
-   npm run eval
-   ```
+## Run with the Claude API (default)
+The key is read only from your terminal's environment. Never paste it into a file in this repo or into a chat.
+```
+cd chatbot
+npm install --no-bin-links
+npm test                                       # offline, no key needed
+read -s "ANTHROPIC_API_KEY?Key: " && export ANTHROPIC_API_KEY   # zsh; typing is hidden, nothing saved
+npm run eval                                   # 20 test questions, saves eval/results-DATE.json
+npm start                                      # demo at http://localhost:8787
+```
+In bash, use `read -s -p "Key: " ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY`. The key lasts until you close that terminal window.
 
-## Other models
-- `IVYMATCH_PROVIDER=openai` with `IVYMATCH_BASE_URL`, `IVYMATCH_MODEL` and `IVYMATCH_API_KEY` points it at any OpenAI-style chat API.
-- `IVYMATCH_PROVIDER=claude` uses the Claude API (`claude-opus-5-5`). Sign in with `ant auth login`, or set `ANTHROPIC_API_KEY`. This one costs money.
+The default model is `claude-opus-5-5` at low effort. `IVYMATCH_CLAUDE_MODEL=claude-haiku-5-5` is much cheaper.
+
+The demo server caps questions so a public link can't run up the bill: 200 a day for the whole site and 30 per visitor, reset at midnight UTC. Change them with `IVYMATCH_DAILY_LIMIT` and `IVYMATCH_PER_IP_LIMIT`.
+
+## Run free on a local model
+`IVYMATCH_PROVIDER=ollama` uses Ollama (`ollama pull qwen3:8b` first; `IVYMATCH_MODEL` picks another model). In our Dec 26 test runs Qwen3 8B gave no wrong numbers but blocked or mislabeled too many answers for a demo.
+
+`IVYMATCH_PROVIDER=openai` with `IVYMATCH_BASE_URL`, `IVYMATCH_MODEL` and `IVYMATCH_API_KEY` points it at any OpenAI-style chat API.
 
 ## Data
 The chatbot reads the app's own `Assets/StreamingAssets/schools.json` (data checked 2026-10-21 to 23).

@@ -1,10 +1,13 @@
 'use strict';
 // Model adapter for advisor.ask(), backed by the Claude Messages API.
-// Credentials come from the environment (ANTHROPIC_API_KEY or an `ant auth login` profile).
+// The key comes only from the environment (ANTHROPIC_API_KEY). Never put it in a file in this repo.
 
 const Anthropic = require('@anthropic-ai/sdk');
 
-const MODEL = process.env.IVYMATCH_MODEL || 'claude-opus-5-5';
+const MODEL = process.env.IVYMATCH_CLAUDE_MODEL || 'claude-opus-5-5';
+
+// Haiku has no server-side refusal fallback, so the fallback beta is only sent for other models.
+const supportsFallback = (m) => !m.includes('haiku');
 
 // Advisor history -> Messages API history. Consecutive tool results go in one user turn.
 function toApiMessages(messages) {
@@ -29,16 +32,19 @@ function toApiMessages(messages) {
 
 function claudeModel({ client = new Anthropic(), model = MODEL } = {}) {
   return async ({ system, messages, tools }) => {
-    const response = await client.beta.messages.create({
+    const params = {
       model,
       max_tokens: 16000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
       output_config: { effort: 'low' },
       system,
       tools,
       messages: toApiMessages(messages),
-    });
+    };
+    if (supportsFallback(model)) {
+      params.betas = ['server-side-fallback-2026-07-01'];
+      params.fallbacks = 'default';
+    }
+    const response = await client.beta.messages.create(params);
 
     if (response.stop_reason === 'refusal') {
       return { text: 'I can\'t help with that question. Try asking about a school\'s admissions data.', refused: true };
